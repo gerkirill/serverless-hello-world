@@ -1,0 +1,31 @@
+# Copy this file to terraform.tfvars and customize the values
+
+# AWS Region where resources will be deployed
+aws_region = "us-east-1"
+
+# Project name (used for resource naming)
+project_name = "hello-world"
+
+# API Gateway stage name
+api_stage_name = "prod"
+
+# Lambda configuration
+lambda_runtime     = "nodejs20.x"
+lambda_timeout     = 30
+lambda_memory_size = 128
+
+# CloudWatch Logs retention (in days)
+log_retention_days = 7
+
+# Lambda environment variables (optional)
+# lambda_environment_variables = {
+#   NODE_ENV = "production"
+#   API_KEY  = "your-api-key"
+# }
+
+# Resource tags
+tags = {
+  Project     = "hello-world"
+  ManagedBy   = "Terraform"
+  Environment = "production"
+}

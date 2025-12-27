@@ -1,2 +1,11 @@
 node_modules
 .serverless
+
+# Terraform files
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform/terraform.tfvars
+terraform/lambda_function.zip
+*.tfplan
