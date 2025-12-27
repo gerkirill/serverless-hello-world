@@ -31,7 +31,6 @@ data "archive_file" "lambda_zip" {
     ".git",
     ".gitignore",
     "terraform",
-    "node_modules",
     "README.md",
     "serverless.yml",
     "promptbook",
