@@ -38,10 +38,30 @@ output "cloudwatch_log_group_name" {
   value       = aws_cloudwatch_log_group.lambda_logs.name
 }
 
+output "dynamodb_table_name" {
+  description = "Name of the DynamoDB table"
+  value       = aws_dynamodb_table.documents.name
+}
+
+output "dynamodb_table_arn" {
+  description = "ARN of the DynamoDB table"
+  value       = aws_dynamodb_table.documents.arn
+}
+
 output "test_commands" {
   description = "Commands to test the deployed API"
   value = {
-    root_endpoint  = "curl ${aws_api_gateway_stage.api.invoke_url}/"
-    hello_endpoint = "curl ${aws_api_gateway_stage.api.invoke_url}/hello"
+    root_endpoint   = "curl ${aws_api_gateway_stage.api.invoke_url}/"
+    hello_endpoint  = "curl ${aws_api_gateway_stage.api.invoke_url}/hello"
+    list_documents  = "curl ${aws_api_gateway_stage.api.invoke_url}/documents"
+    add_document = <<-EOT
+curl -X POST ${aws_api_gateway_stage.api.invoke_url}/documents -H 'Content-Type: application/json' -d '{"data":"example"}'
+EOT
+    clear_documents = "curl -X DELETE ${aws_api_gateway_stage.api.invoke_url}/documents"
   }
+}
+
+output "add_document_curl" {
+  description = "Single-line curl command. Use: terraform output -raw add_document_curl"
+  value       = "curl -X POST ${aws_api_gateway_stage.api.invoke_url}/documents -H 'Content-Type: application/json' -d '${jsonencode({ data = "example" })}'"
 }

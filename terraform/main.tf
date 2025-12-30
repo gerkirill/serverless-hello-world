@@ -64,6 +64,45 @@ resource "aws_iam_role_policy_attachment" "lambda_basic" {
   role       = aws_iam_role.lambda_role.name
 }
 
+# IAM Policy for DynamoDB access
+resource "aws_iam_role_policy" "lambda_dynamodb" {
+  name = "${var.project_name}-lambda-dynamodb-policy"
+  role = aws_iam_role.lambda_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "dynamodb:PutItem",
+          "dynamodb:GetItem",
+          "dynamodb:DeleteItem",
+          "dynamodb:Scan",
+          "dynamodb:Query",
+          "dynamodb:UpdateItem",
+          "dynamodb:BatchWriteItem"
+        ]
+        Resource = aws_dynamodb_table.documents.arn
+      }
+    ]
+  })
+}
+
+# DynamoDB Table
+resource "aws_dynamodb_table" "documents" {
+  name           = "${var.project_name}-documents"
+  billing_mode   = "PAY_PER_REQUEST"
+  hash_key       = "id"
+
+  attribute {
+    name = "id"
+    type = "S"
+  }
+
+  tags = var.tags
+}
+
 # CloudWatch Log Group for Lambda
 resource "aws_cloudwatch_log_group" "lambda_logs" {
   name              = "/aws/lambda/${var.project_name}-api"
@@ -84,14 +123,20 @@ resource "aws_lambda_function" "api" {
   memory_size     = var.lambda_memory_size
 
   environment {
-    variables = var.lambda_environment_variables
+    variables = merge(
+      var.lambda_environment_variables,
+      {
+        DYNAMODB_TABLE_NAME = aws_dynamodb_table.documents.name
+      }
+    )
   }
 
   tags = var.tags
 
   depends_on = [
     aws_cloudwatch_log_group.lambda_logs,
-    aws_iam_role_policy_attachment.lambda_basic
+    aws_iam_role_policy_attachment.lambda_basic,
+    aws_iam_role_policy.lambda_dynamodb
   ]
 }
 
