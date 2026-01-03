@@ -1,76 +1,235 @@
-<!--
-title: 'Serverless Framework Node Express API on AWS'
-description: 'This template demonstrates how to develop and deploy a simple Node Express API running on AWS Lambda using the Serverless Framework.'
-layout: Doc
-framework: v4
-platform: AWS
-language: nodeJS
-priority: 1
-authorLink: 'https://github.com/serverless'
-authorName: 'Serverless, Inc.'
-authorAvatar: 'https://avatars1.githubusercontent.com/u/13742415?s=200&v=4'
--->
+# Hello World Serverless Application
 
-# Serverless Framework Node Express API on AWS
+A serverless REST API built with Express.js, AWS Lambda Web Adapter, and DynamoDB, deployed using Terraform.
 
-This template demonstrates how to develop and deploy a simple Node Express API service running on AWS Lambda using the Serverless Framework.
+## Architecture
 
-This template configures a single function, `api`, which is responsible for handling all incoming requests using the `httpApi` event. To learn more about `httpApi` event configuration options, please refer to [httpApi event docs](https://www.serverless.com/framework/docs/providers/aws/events/http-api/). As the event is configured in a way to accept all incoming requests, the Express.js framework is responsible for routing and handling requests internally. This implementation uses the `serverless-http` package to transform the incoming event request payloads to payloads compatible with Express.js. To learn more about `serverless-http`, please refer to the [serverless-http README](https://github.com/dougmoscrop/serverless-http).
+- **Runtime**: Node.js 20 with AWS Lambda Web Adapter
+- **Framework**: Express.js
+- **Lambda Integration**: AWS Lambda Web Adapter (Lambda Layer)
+- **Database**: DynamoDB
+- **API Gateway**: AWS API Gateway REST API
+- **Infrastructure**: Terraform
+- **Deployment**: ZIP archive
 
-## Usage
+## Migration from Serverless Framework
 
-### Deployment
+This application has been migrated from the Serverless Framework to use AWS Lambda Web Adapter. Key changes:
 
-Install dependencies with:
+- Removed `serverless-http` dependency
+- Express.js now runs directly with AWS Lambda Web Adapter
+- Deployment uses ZIP archives with Lambda Web Adapter as a Lambda Layer
+- Infrastructure managed entirely by Terraform (no CloudFormation)
 
-```
+## Prerequisites
+
+- Node.js 20.x
+- Terraform >= 1.0
+- AWS CLI configured with appropriate credentials
+- AWS account with permissions for Lambda, API Gateway, and DynamoDB
+
+## Local Development
+
+Install dependencies:
+
+```bash
 npm install
 ```
 
-and then deploy with:
+Run locally:
 
-```
-serverless deploy
-```
-
-After running deploy, you should see output similar to:
-
-```
-Deploying "aws-node-express-api" to stage "dev" (us-east-1)
-
-✔ Service deployed to stack aws-node-express-api-dev (96s)
-
-endpoint: ANY - https://xxxxxxxxxx.execute-api.us-east-1.amazonaws.com
-functions:
-  api: aws-node-express-api-dev-api (2.3 kB)
+```bash
+npm start
 ```
 
-_Note_: In current form, after deployment, your API is public and can be invoked by anyone. For production deployments, you might want to configure an authorizer. For details on how to do that, refer to [`httpApi` event docs](https://www.serverless.com/framework/docs/providers/aws/events/http-api/).
+The server will start on port 3000. Test endpoints:
 
-### Invocation
-
-After successful deployment, you can call the created application via HTTP:
-
-```
-curl https://xxxxxxx.execute-api.us-east-1.amazonaws.com/
+```bash
+curl http://localhost:3000/
+curl http://localhost:3000/hello
 ```
 
-Which should result in the following response:
+## API Endpoints
 
-```json
-{ "message": "Hello from root!" }
+- `GET /` - Hello world message
+- `GET /hello` - Hello from path message
+- `GET /documents` - List all documents
+- `POST /documents` - Create a new document
+- `DELETE /documents` - Clear all documents
+
+## Deployment
+
+### 1. Configure Terraform Variables
+
+Copy the example variables file:
+
+```bash
+cd terraform
+cp terraform.tfvars.example terraform.tfvars
 ```
 
-### Local development
+Edit `terraform.tfvars` with your settings:
 
-The easiest way to develop and test your function is to use the `dev` command:
+```hcl
+aws_region     = "us-east-1"
+project_name   = "hello-world"
+lambda_runtime = "nodejs20.x"  # Optional: Lambda runtime (default: nodejs20.x)
+```
+
+### 2. Initialize Terraform
+
+```bash
+terraform init
+```
+
+### 3. Deploy
+
+The deployment process will:
+1. Create a ZIP archive of your application code
+2. Create the Lambda function with the Web Adapter Layer
+3. Set up API Gateway, DynamoDB, and all necessary IAM roles
+
+```bash
+terraform plan
+terraform apply
+```
+
+### 4. Get API URL
+
+After deployment, get your API URL:
+
+```bash
+terraform output api_gateway_url
+```
+
+### 5. Test the Deployment
+
+```bash
+# Get the API URL
+API_URL=$(terraform output -raw api_gateway_url)
+
+# Test endpoints
+curl $API_URL/
+curl $API_URL/hello
+curl $API_URL/documents
+
+# Add a document
+curl -X POST $API_URL/documents \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Test","content":"Hello World"}'
+
+# List documents
+curl $API_URL/documents
+
+# Clear all documents
+curl -X DELETE $API_URL/documents
+```
+
+## AWS Lambda Web Adapter
+
+The application uses AWS Lambda Web Adapter to run Express.js in Lambda:
+
+- Deployed as a Lambda Layer (no Docker required)
+- Runtime: `nodejs20.x` (configurable via `lambda_runtime` variable in terraform.tfvars)
+- Handler: `run.sh` (shell script that starts Node.js)
+- Port: 3000
+- Invoke mode: `buffered` (configurable via environment variable)
+
+The Lambda Web Adapter Layer ARN is automatically configured based on your AWS region.
+
+## Environment Variables
+
+- `PORT` - Server port (default: 3000)
+- `DYNAMODB_TABLE_NAME` - DynamoDB table name (set by Terraform)
+- `AWS_REGION` - AWS region (set by Lambda runtime)
+- `AWS_LWA_INVOKE_MODE` - Lambda Web Adapter invoke mode (set to `buffered`)
+- `AWS_LAMBDA_EXEC_WRAPPER` - Lambda Web Adapter wrapper (set to `/opt/bootstrap`)
+
+## Infrastructure Components
+
+### Lambda Function
+- Package type: Zip
+- Runtime: nodejs20.x (configurable via `lambda_runtime` variable)
+- Memory: 128 MB (configurable)
+- Timeout: 30 seconds (configurable)
+- Handler: run.sh
+- Lambda Web Adapter Layer: Automatically configured based on AWS region
+
+### DynamoDB Table
+- Name: `{project_name}-documents`
+- Billing mode: PAY_PER_REQUEST
+- Primary key: `id` (String)
+
+### API Gateway
+- Type: REST API
+- Stage: prod (configurable)
+- Integration: Lambda Proxy
+
+## Terraform Outputs
+
+After deployment, Terraform provides:
+
+- `api_gateway_url` - Base URL for the API
+- `lambda_function_name` - Lambda function name
+- `lambda_function_arn` - Lambda function ARN
+- `dynamodb_table_name` - DynamoDB table name
+- `test_commands` - Ready-to-use curl commands for testing
+
+## Updating the Application
+
+1. Make changes to [`app.js`](app.js:1) or other application files
+2. Run `terraform apply` - Terraform will:
+   - Detect changes in the application files
+   - Recreate the ZIP archive
+   - Update the Lambda function with the new code
+
+## Cleanup
+
+To destroy all resources:
+
+```bash
+cd terraform
+terraform destroy
+```
+
+## Project Structure
 
 ```
-serverless dev
+.
+├── app.js                  # Express.js application
+├── run.sh                  # Lambda handler script
+├── package.json            # Node.js dependencies
+├── terraform/
+│   ├── main.tf            # Main Terraform configuration
+│   ├── variables.tf       # Input variables
+│   ├── outputs.tf         # Output values
+│   └── README.md          # Terraform-specific documentation
+└── promptbook/            # Documentation and guides
 ```
 
-This will start a local emulator of AWS Lambda and tunnel your requests to and from AWS Lambda, allowing you to interact with your function as if it were running in the cloud.
+## Troubleshooting
 
-Now you can invoke the function as before, but this time the function will be executed locally. Now you can develop your function locally, invoke it, and see the results immediately without having to re-deploy.
+### Lambda Function Errors
 
-When you are done developing, don't forget to run `serverless deploy` to deploy the function to the cloud.
+Check CloudWatch Logs:
+
+```bash
+aws logs tail /aws/lambda/hello-world-api --follow
+```
+
+### Terraform State Issues
+
+If Terraform state becomes corrupted:
+
+```bash
+terraform refresh
+terraform plan
+```
+
+### Lambda Layer Issues
+
+If the Lambda Web Adapter layer is not available in your region, check the [official documentation](https://github.com/awslabs/aws-lambda-web-adapter) for the correct ARN for your region.
+
+## License
+
+MIT

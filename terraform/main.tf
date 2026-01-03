@@ -9,6 +9,10 @@ terraform {
       source  = "hashicorp/archive"
       version = "~> 2.4"
     }
+    null = {
+      source  = "hashicorp/null"
+      version = "~> 3.2"
+    }
   }
 }
 
@@ -22,19 +26,38 @@ data "aws_caller_identity" "current" {}
 # Data source to get current AWS region
 data "aws_region" "current" {}
 
+# Ensure Node.js dependencies exist before creating the ZIP.
+# Without this, Lambda often fails at init with `Runtime.ImportModuleError`
+# because `node_modules/` is missing from the deployment package.
+resource "null_resource" "npm_install" {
+  triggers = {
+    package_json      = filesha256("${path.module}/../package.json")
+    package_lock_json = filesha256("${path.module}/../package-lock.json")
+    run_sh            = filesha256("${path.module}/../run.sh")
+  }
+
+  provisioner "local-exec" {
+    command = "cd ${path.module}/../ && npm ci --omit=dev && chmod +x run.sh"
+  }
+}
+
 # Create a ZIP archive of the Lambda function code
 data "archive_file" "lambda_zip" {
   type        = "zip"
   source_dir  = "${path.module}/../"
   output_path = "${path.module}/lambda_function.zip"
+
+  depends_on = [
+    null_resource.npm_install
+  ]
+
   excludes = [
     ".git",
     ".gitignore",
     "terraform",
     "README.md",
-    "serverless.yml",
     "promptbook",
-    ".serverless"
+    "Dockerfile",
   ]
 }
 
@@ -91,9 +114,9 @@ resource "aws_iam_role_policy" "lambda_dynamodb" {
 
 # DynamoDB Table
 resource "aws_dynamodb_table" "documents" {
-  name           = "${var.project_name}-documents"
-  billing_mode   = "PAY_PER_REQUEST"
-  hash_key       = "id"
+  name         = "${var.project_name}-documents"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "id"
 
   attribute {
     name = "id"
@@ -111,22 +134,31 @@ resource "aws_cloudwatch_log_group" "lambda_logs" {
   tags = var.tags
 }
 
-# Lambda Function
+# Lambda Function with Web Adapter Layer
 resource "aws_lambda_function" "api" {
   filename         = data.archive_file.lambda_zip.output_path
   function_name    = "${var.project_name}-api"
-  role            = aws_iam_role.lambda_role.arn
-  handler         = "handler.handler"
+  role             = aws_iam_role.lambda_role.arn
+  handler          = "run.sh"
   source_code_hash = data.archive_file.lambda_zip.output_base64sha256
-  runtime         = var.lambda_runtime
-  timeout         = var.lambda_timeout
-  memory_size     = var.lambda_memory_size
+  runtime          = var.lambda_runtime
+  timeout          = var.lambda_timeout
+  memory_size      = var.lambda_memory_size
+  architectures    = ["x86_64"]
+
+  # AWS Lambda Web Adapter Layer
+  layers = [
+    "arn:aws:lambda:${data.aws_region.current.name}:753240598075:layer:LambdaAdapterLayerX86:24"
+  ]
 
   environment {
     variables = merge(
       var.lambda_environment_variables,
       {
-        DYNAMODB_TABLE_NAME = aws_dynamodb_table.documents.name
+        DYNAMODB_TABLE_NAME     = aws_dynamodb_table.documents.name
+        AWS_LWA_INVOKE_MODE     = "buffered"
+        AWS_LAMBDA_EXEC_WRAPPER = "/opt/bootstrap"
+        PORT                    = "3000"
       }
     )
   }

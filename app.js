@@ -1,4 +1,3 @@
-const serverless = require("serverless-http");
 const express = require("express");
 const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
 const { DynamoDBDocumentClient, PutCommand, ScanCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb");
@@ -127,4 +126,7 @@ app.use((req, res, next) => {
   });
 });
 
-exports.handler = serverless(app);
+const port = process.env.PORT || 3000;
+app.listen(port, () => {
+  console.log(`Server is running on port ${port}`);
+});

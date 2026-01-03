@@ -54,7 +54,7 @@ output "test_commands" {
     root_endpoint   = "curl ${aws_api_gateway_stage.api.invoke_url}/"
     hello_endpoint  = "curl ${aws_api_gateway_stage.api.invoke_url}/hello"
     list_documents  = "curl ${aws_api_gateway_stage.api.invoke_url}/documents"
-    add_document = <<-EOT
+    add_document    = <<-EOT
 curl -X POST ${aws_api_gateway_stage.api.invoke_url}/documents -H 'Content-Type: application/json' -d '{"data":"example"}'
 EOT
     clear_documents = "curl -X DELETE ${aws_api_gateway_stage.api.invoke_url}/documents"
