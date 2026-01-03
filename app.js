@@ -3,6 +3,15 @@ const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
 const { DynamoDBDocumentClient, PutCommand, ScanCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb");
 const { v4: uuidv4 } = require("uuid");
 
+// Load environment variables from .env file if it exists (for local development)
+// In production, environment variables are provided by Lambda
+const path = require("path");
+const fs = require("fs");
+const envPath = path.join(__dirname, ".env");
+if (fs.existsSync(envPath)) {
+  require("dotenv").config({ path: envPath });
+}
+
 const app = express();
 app.use(express.json());
 

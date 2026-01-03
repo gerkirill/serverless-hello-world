@@ -1,5 +1,8 @@
 node_modules
 
+# Environment variables
+.env
+
 # Terraform files
 terraform/.terraform/
 terraform/.terraform.lock.hcl
