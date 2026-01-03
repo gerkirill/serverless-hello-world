@@ -148,7 +148,7 @@ resource "aws_lambda_function" "api" {
 
   # AWS Lambda Web Adapter Layer
   layers = [
-    "arn:aws:lambda:${data.aws_region.current.name}:753240598075:layer:LambdaAdapterLayerX86:24"
+    "arn:aws:lambda:${data.aws_region.current.name}:753240598075:layer:LambdaAdapterLayerX86:25"
   ]
 
   environment {
