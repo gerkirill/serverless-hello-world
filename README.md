@@ -30,13 +30,38 @@ This application has been migrated from the Serverless Framework to use AWS Lamb
 
 ## Local Development
 
-Install dependencies:
+### 1. Install Dependencies
 
 ```bash
 npm install
 ```
 
-Run locally:
+### 2. Configure Environment Variables
+
+Copy the example environment file:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` with your settings:
+
+```bash
+# AWS Region (should match your terraform.tfvars aws_region)
+AWS_REGION=us-east-1
+
+# DynamoDB Table Name (should match your terraform.tfvars project_name + "-documents")
+DYNAMODB_TABLE_NAME=hello-world-documents
+
+# Port for local development server
+PORT=3000
+```
+
+**Note**: For local development with DynamoDB, you can either:
+- Use AWS DynamoDB (requires AWS credentials)
+- Use DynamoDB Local (see [promptbook/02-dev-db-connection.md](promptbook/02-dev-db-connection.md) for setup instructions)
+
+### 3. Run Locally
 
 ```bash
 npm start
@@ -139,6 +164,18 @@ The Lambda Web Adapter Layer ARN is automatically configured based on your AWS r
 
 ## Environment Variables
 
+### Local Development
+
+For local development, copy [`.env.example`](.env.example:1) to `.env` and configure:
+
+- `PORT` - Server port (default: 3000)
+- `AWS_REGION` - AWS region (should match your terraform.tfvars `aws_region`)
+- `DYNAMODB_TABLE_NAME` - DynamoDB table name (should match your terraform.tfvars `project_name` + "-documents")
+
+### Lambda Deployment
+
+The following environment variables are automatically set by Terraform:
+
 - `PORT` - Server port (default: 3000)
 - `DYNAMODB_TABLE_NAME` - DynamoDB table name (set by Terraform)
 - `AWS_REGION` - AWS region (set by Lambda runtime)
@@ -199,6 +236,7 @@ terraform destroy
 ├── app.js                  # Express.js application
 ├── run.sh                  # Lambda handler script
 ├── package.json            # Node.js dependencies
+├── .env.example            # Example environment variables for local development
 ├── terraform/
 │   ├── main.tf            # Main Terraform configuration
 │   ├── variables.tf       # Input variables
