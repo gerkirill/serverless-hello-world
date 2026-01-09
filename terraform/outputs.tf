@@ -77,3 +77,31 @@ output "add_document_curl" {
   description = "Single-line curl command. Use: terraform output -raw add_document_curl"
   value       = "curl -X POST ${aws_api_gateway_stage.api.invoke_url}/documents -H 'Content-Type: application/json' -d '${jsonencode({ data = "example" })}'"
 }
+
+output "deployment_commands" {
+  description = "Commands for deploying Lambda code updates without Terraform"
+  value = {
+    deploy_script     = "./deploy-lambda.sh"
+    deploy_with_name  = "./deploy-lambda.sh ${aws_lambda_function.api.function_name}"
+    manual_deploy     = "aws lambda update-function-code --function-name ${aws_lambda_function.api.function_name} --zip-file fileb://lambda_function.zip"
+  }
+}
+
+output "quick_deploy_guide" {
+  description = "Quick guide for fast Lambda deployments"
+  value = <<-EOT
+Fast Lambda Deployment (without Terraform):
+
+1. Make your code changes in app.js or other files
+2. Run the deployment script:
+   ./deploy-lambda.sh
+
+The script will:
+- Install production dependencies
+- Create a deployment package
+- Upload to Lambda: ${aws_lambda_function.api.function_name}
+- Wait for the update to complete
+
+Note: Terraform won't detect these changes as drift due to lifecycle ignore_changes.
+EOT
+}

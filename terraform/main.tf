@@ -183,6 +183,16 @@ resource "aws_lambda_function" "api" {
 
   tags = local.common_tags
 
+  # Ignore changes to code-related attributes to allow CLI deployments
+  # without causing Terraform drift detection
+  lifecycle {
+    ignore_changes = [
+      filename,
+      source_code_hash,
+      environment
+    ]
+  }
+
   depends_on = [
     aws_cloudwatch_log_group.lambda_logs,
     aws_iam_role_policy_attachment.lambda_basic,

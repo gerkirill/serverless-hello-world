@@ -22,7 +22,7 @@ const TABLE_NAME = process.env.DYNAMODB_TABLE_NAME;
 
 app.get("/", (req, res, next) => {
   return res.status(200).json({
-    message: "Hello world!",
+    message: "Hello world! v6",
   });
 });
 

@@ -214,11 +214,41 @@ After deployment, Terraform provides:
 
 ## Updating the Application
 
-1. Make changes to [`app.js`](app.js:1) or other application files
-2. Run `terraform apply` - Terraform will:
-   - Detect changes in the application files
-   - Recreate the ZIP archive
-   - Update the Lambda function with the new code
+### Fast Code Deployments (Recommended)
+
+For quick code updates without running Terraform:
+
+```bash
+# Make your code changes
+vim app.js
+
+# Deploy directly to Lambda
+./deploy-lambda.sh
+```
+
+The deployment script will:
+- Install production dependencies
+- Create a deployment package
+- Upload to Lambda via AWS CLI
+- Wait for the update to complete
+
+**Benefits:**
+- ⚡ Much faster than Terraform (seconds vs minutes)
+- 🎯 No infrastructure changes
+- 🔄 No Terraform state drift (uses `ignore_changes`)
+
+See [Fast Lambda Deployment Guide](doc/fast-lambda-deployment.md) for details.
+
+### Infrastructure Updates
+
+For infrastructure changes (memory, timeout, IAM roles, etc.):
+
+```bash
+cd terraform
+terraform apply
+```
+
+Terraform will update the infrastructure configuration while preserving your code deployments.
 
 ## Cleanup
 
@@ -233,16 +263,21 @@ terraform destroy
 
 ```
 .
-├── app.js                  # Express.js application
-├── run.sh                  # Lambda handler script
-├── package.json            # Node.js dependencies
-├── .env.example            # Example environment variables for local development
+├── app.js                     # Express.js application
+├── run.sh                     # Lambda handler script
+├── deploy-lambda.sh           # Fast deployment script (AWS CLI)
+├── package.json               # Node.js dependencies
+├── .env.example               # Example environment variables for local development
 ├── terraform/
-│   ├── main.tf            # Main Terraform configuration
-│   ├── variables.tf       # Input variables
-│   ├── outputs.tf         # Output values
-│   └── README.md          # Terraform-specific documentation
-└── promptbook/            # Documentation and guides
+│   ├── main.tf               # Main Terraform configuration
+│   ├── variables.tf          # Input variables
+│   ├── outputs.tf            # Output values
+│   └── README.md             # Terraform-specific documentation
+├── doc/
+│   ├── fast-lambda-deployment.md  # Fast deployment guide
+│   ├── gateway-config.md          # API Gateway configuration
+│   └── ...                        # Other documentation
+└── promptbook/               # Documentation and guides
 ```
 
 ## Troubleshooting
