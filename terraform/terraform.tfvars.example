@@ -1,31 +1,108 @@
-# Copy this file to terraform.tfvars and customize the values
+# ============================================
+# Example 1: Development Environment
+# ============================================
+# terraform.tfvars (or dev.tfvars)
 
-# AWS Region where resources will be deployed
-aws_region = "us-east-1"
+aws_region   = "us-east-1"
+project_name = "myapp"
+environment  = "dev"
+# name_suffix is optional - leave empty for standard naming
 
-# Project name (used for resource naming)
-project_name = "hello-world"
+# Resources will be named:
+# - myapp-dev-api (Lambda)
+# - myapp-dev-documents (DynamoDB)
+# - myapp-dev-lambda-role (IAM Role)
 
-# API Gateway stage name
-api_stage_name = "prod"
-
-# Lambda configuration
-lambda_runtime     = "nodejs20.x"
-lambda_timeout     = 30
-lambda_memory_size = 128
-
-# CloudWatch Logs retention (in days)
+api_stage_name = "v1"
+lambda_timeout = 30
+lambda_memory_size = 512
 log_retention_days = 7
 
-# Lambda environment variables (optional)
-# lambda_environment_variables = {
-#   NODE_ENV = "production"
-#   API_KEY  = "your-api-key"
-# }
-
-# Resource tags
 tags = {
-  Project     = "hello-world"
-  ManagedBy   = "Terraform"
-  Environment = "production"
+  Owner       = "DevTeam"
+  CostCenter  = "Engineering"
 }
+
+# ============================================
+# Example 2: Production Environment
+# ============================================
+# prod.tfvars
+
+aws_region   = "us-west-2"
+project_name = "myapp"
+environment  = "prod"
+
+# Resources will be named:
+# - myapp-prod-api (Lambda)
+# - myapp-prod-documents (DynamoDB)
+# - myapp-prod-lambda-role (IAM Role)
+
+api_stage_name = "v1"
+lambda_timeout = 60
+lambda_memory_size = 1024
+log_retention_days = 30
+
+tags = {
+  Owner       = "Platform"
+  CostCenter  = "Production"
+  Compliance  = "SOC2"
+}
+
+# ============================================
+# Example 3: Multiple Teams, Same Project
+# ============================================
+# team-alpha.tfvars
+
+aws_region   = "us-east-1"
+project_name = "myapp"
+environment  = "dev"
+name_suffix  = "alpha"  # Additional uniqueness
+
+# Resources will be named:
+# - myapp-dev-alpha-api (Lambda)
+# - myapp-dev-alpha-documents (DynamoDB)
+# - myapp-dev-alpha-lambda-role (IAM Role)
+
+api_stage_name = "v1"
+
+tags = {
+  Team = "Alpha"
+}
+
+# ============================================
+# Example 4: Feature Branch Deployment
+# ============================================
+# feature-branch.tfvars
+
+aws_region   = "us-east-1"
+project_name = "myapp"
+environment  = "staging"
+name_suffix  = "feat-auth"  # Feature-specific deployment
+
+# Resources will be named:
+# - myapp-staging-feat-auth-api (Lambda)
+# - myapp-staging-feat-auth-documents (DynamoDB)
+# - myapp-staging-feat-auth-lambda-role (IAM Role)
+
+api_stage_name = "v1"
+lambda_timeout = 30
+log_retention_days = 3  # Short retention for temporary environments
+
+tags = {
+  Feature   = "authentication"
+  Temporary = "true"
+}
+
+# ============================================
+# How to Use These Files
+# ============================================
+
+# Deploy with specific tfvars:
+# terraform apply -var-file="prod.tfvars"
+# terraform apply -var-file="dev.tfvars"
+# terraform apply -var-file="team-alpha.tfvars"
+
+# Or use workspace-specific naming:
+# terraform workspace new dev
+# terraform workspace new prod
+# terraform apply -var-file="${terraform.workspace}.tfvars"

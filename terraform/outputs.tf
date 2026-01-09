@@ -1,51 +1,63 @@
-output "api_gateway_url" {
-  description = "Base URL for API Gateway stage"
-  value       = aws_api_gateway_stage.api.invoke_url
+output "api_endpoint" {
+  description = "API Gateway endpoint URL"
+  value       = "${aws_api_gateway_stage.api.invoke_url}"
 }
 
 output "api_gateway_id" {
-  description = "ID of the API Gateway REST API"
+  description = "API Gateway REST API ID"
   value       = aws_api_gateway_rest_api.api.id
 }
 
-output "api_gateway_stage_name" {
-  description = "Name of the API Gateway stage"
-  value       = aws_api_gateway_stage.api.stage_name
-}
-
 output "lambda_function_name" {
-  description = "Name of the Lambda function"
+  description = "Lambda function name"
   value       = aws_lambda_function.api.function_name
 }
 
 output "lambda_function_arn" {
-  description = "ARN of the Lambda function"
+  description = "Lambda function ARN"
   value       = aws_lambda_function.api.arn
 }
 
-output "lambda_function_invoke_arn" {
-  description = "Invoke ARN of the Lambda function"
-  value       = aws_lambda_function.api.invoke_arn
-}
-
-output "lambda_role_arn" {
-  description = "ARN of the Lambda IAM role"
-  value       = aws_iam_role.lambda_role.arn
-}
-
-output "cloudwatch_log_group_name" {
-  description = "Name of the CloudWatch Log Group"
-  value       = aws_cloudwatch_log_group.lambda_logs.name
-}
-
 output "dynamodb_table_name" {
-  description = "Name of the DynamoDB table"
+  description = "DynamoDB table name"
   value       = aws_dynamodb_table.documents.name
 }
 
 output "dynamodb_table_arn" {
-  description = "ARN of the DynamoDB table"
+  description = "DynamoDB table ARN"
   value       = aws_dynamodb_table.documents.arn
+}
+
+output "cloudwatch_log_group" {
+  description = "CloudWatch log group name for Lambda"
+  value       = aws_cloudwatch_log_group.lambda_logs.name
+}
+
+output "iam_role_arn" {
+  description = "IAM role ARN for Lambda"
+  value       = aws_iam_role.lambda_role.arn
+}
+
+output "deployment_info" {
+  description = "Deployment information summary"
+  value = {
+    project     = var.project_name
+    environment = var.environment
+    region      = var.aws_region
+    base_name   = local.base_name
+    endpoint    = "${aws_api_gateway_stage.api.invoke_url}"
+  }
+}
+
+output "resource_names" {
+  description = "All resource names for easy reference"
+  value = {
+    lambda_function  = aws_lambda_function.api.function_name
+    api_gateway      = aws_api_gateway_rest_api.api.name
+    dynamodb_table   = aws_dynamodb_table.documents.name
+    iam_role         = aws_iam_role.lambda_role.name
+    log_group        = aws_cloudwatch_log_group.lambda_logs.name
+  }
 }
 
 output "test_commands" {

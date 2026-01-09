@@ -26,6 +26,23 @@ data "aws_caller_identity" "current" {}
 # Data source to get current AWS region
 data "aws_region" "current" {}
 
+# Local variables for consistent naming
+locals {
+  # Create a unique base name for all resources
+  # Pattern: {project_name}-{environment}[-{name_suffix}]
+  base_name = var.name_suffix != "" ? "${var.project_name}-${var.environment}-${var.name_suffix}" : "${var.project_name}-${var.environment}"
+  
+  # Common tags to apply to all resources
+  common_tags = merge(
+    var.tags,
+    {
+      Project     = var.project_name
+      Environment = var.environment
+      ManagedBy   = "Terraform"
+    }
+  )
+}
+
 # Ensure Node.js dependencies exist before creating the ZIP.
 # Without this, Lambda often fails at init with `Runtime.ImportModuleError`
 # because `node_modules/` is missing from the deployment package.
@@ -63,7 +80,7 @@ data "archive_file" "lambda_zip" {
 
 # IAM Role for Lambda
 resource "aws_iam_role" "lambda_role" {
-  name = "${var.project_name}-lambda-role"
+  name = "${local.base_name}-lambda-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -78,7 +95,7 @@ resource "aws_iam_role" "lambda_role" {
     ]
   })
 
-  tags = var.tags
+  tags = local.common_tags
 }
 
 # Attach basic Lambda execution policy
@@ -89,7 +106,7 @@ resource "aws_iam_role_policy_attachment" "lambda_basic" {
 
 # IAM Policy for DynamoDB access
 resource "aws_iam_role_policy" "lambda_dynamodb" {
-  name = "${var.project_name}-lambda-dynamodb-policy"
+  name = "${local.base_name}-dynamodb-policy"
   role = aws_iam_role.lambda_role.id
 
   policy = jsonencode({
@@ -114,7 +131,7 @@ resource "aws_iam_role_policy" "lambda_dynamodb" {
 
 # DynamoDB Table
 resource "aws_dynamodb_table" "documents" {
-  name         = "${var.project_name}-documents"
+  name         = "${local.base_name}-documents"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "id"
 
@@ -123,21 +140,21 @@ resource "aws_dynamodb_table" "documents" {
     type = "S"
   }
 
-  tags = var.tags
+  tags = local.common_tags
 }
 
 # CloudWatch Log Group for Lambda
 resource "aws_cloudwatch_log_group" "lambda_logs" {
-  name              = "/aws/lambda/${var.project_name}-api"
+  name              = "/aws/lambda/${local.base_name}-api"
   retention_in_days = var.log_retention_days
 
-  tags = var.tags
+  tags = local.common_tags
 }
 
 # Lambda Function with Web Adapter Layer
 resource "aws_lambda_function" "api" {
   filename         = data.archive_file.lambda_zip.output_path
-  function_name    = "${var.project_name}-api"
+  function_name    = "${local.base_name}-api"
   role             = aws_iam_role.lambda_role.arn
   handler          = "run.sh"
   source_code_hash = data.archive_file.lambda_zip.output_base64sha256
@@ -159,11 +176,12 @@ resource "aws_lambda_function" "api" {
         AWS_LWA_INVOKE_MODE     = "buffered"
         AWS_LAMBDA_EXEC_WRAPPER = "/opt/bootstrap"
         PORT                    = "3000"
+        ENVIRONMENT             = var.environment
       }
     )
   }
 
-  tags = var.tags
+  tags = local.common_tags
 
   depends_on = [
     aws_cloudwatch_log_group.lambda_logs,
@@ -174,14 +192,14 @@ resource "aws_lambda_function" "api" {
 
 # API Gateway REST API
 resource "aws_api_gateway_rest_api" "api" {
-  name        = "${var.project_name}-api"
-  description = "API Gateway for ${var.project_name}"
+  name        = "${local.base_name}-api"
+  description = "API Gateway for ${var.project_name} (${var.environment})"
 
   endpoint_configuration {
     types = ["REGIONAL"]
   }
 
-  tags = var.tags
+  tags = local.common_tags
 }
 
 # API Gateway Resource for proxy (catch-all)
@@ -257,7 +275,7 @@ resource "aws_api_gateway_stage" "api" {
   rest_api_id   = aws_api_gateway_rest_api.api.id
   stage_name    = var.api_stage_name
 
-  tags = var.tags
+  tags = local.common_tags
 }
 
 # Lambda Permission for API Gateway (root)
